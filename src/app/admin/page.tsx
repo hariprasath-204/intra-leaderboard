@@ -7,6 +7,7 @@ import {
   Award,
   Bug,
   CheckCircle2,
+  ClipboardList,
   Code2,
   Crown,
   Database,
@@ -23,6 +24,7 @@ import {
 import { AdminCertificateManager } from "@/components/AdminCertificateManager";
 import { AdminEventUploader } from "@/components/AdminEventUploader";
 import { AdminFeedbackList } from "@/components/AdminFeedbackList";
+import { AdminFeedbackQuestions } from "@/components/AdminFeedbackQuestions";
 import { AdminLaunchPanel } from "@/components/AdminLaunchPanel";
 import { AdminLeaderboard } from "@/components/AdminLeaderboard";
 import { AdminParticipantsUploader } from "@/components/AdminParticipantsUploader";
@@ -30,6 +32,7 @@ import {
   loadAllFeedbacks,
   loadAllIndividualCertificates,
   loadCertificateTemplate,
+  loadFeedbackQuestions,
   loadParticipants,
 } from "@/lib/feedback-store";
 import { buildLeaderboard } from "@/lib/pdf-parser";
@@ -48,6 +51,7 @@ import type {
   CodathonState,
   EventKey,
   EventUploadData,
+  FeedbackQuestion,
   FeedbackSubmission,
   IndividualCertificate,
   ParticipantRecord,
@@ -61,6 +65,7 @@ type AdminMenu =
   | "leaderboard"
   | "launch"
   | "participants"
+  | "questions"
   | "certificates"
   | "feedbacks";
 
@@ -75,6 +80,9 @@ export default function AdminPage() {
     IndividualCertificate[]
   >([]);
   const [feedbacks, setFeedbacks] = useState<FeedbackSubmission[]>([]);
+  const [feedbackQuestions, setFeedbackQuestions] = useState<
+    FeedbackQuestion[]
+  >([]);
 
   useEffect(() => {
     let mounted = true;
@@ -89,12 +97,14 @@ export default function AdminPage() {
       loadCertificateTemplate(),
       loadAllIndividualCertificates(),
       loadAllFeedbacks(),
-    ]).then(([parts, tpl, indCerts, fbs]) => {
+      loadFeedbackQuestions(),
+    ]).then(([parts, tpl, indCerts, fbs, qs]) => {
       if (mounted) {
         setParticipants(parts);
         setCertTemplate(tpl);
         setIndividualCerts(indCerts);
         setFeedbacks(fbs);
+        setFeedbackQuestions(qs);
       }
     });
     const unsub = subscribeCodathonState((updated) => {
@@ -222,6 +232,15 @@ export default function AdminPage() {
           icon: <Users className="h-4 w-4" />,
           badge:
             participants.length > 0 ? String(participants.length) : undefined,
+        },
+        {
+          id: "questions",
+          label: "Feedback Questions",
+          icon: <ClipboardList className="h-4 w-4" />,
+          badge:
+            feedbackQuestions.length > 0
+              ? String(feedbackQuestions.length)
+              : undefined,
         },
         {
           id: "certificates",
@@ -613,6 +632,13 @@ export default function AdminPage() {
                 <AdminParticipantsUploader
                   participants={participants}
                   onChange={setParticipants}
+                />
+              )}
+
+              {activeMenu === "questions" && (
+                <AdminFeedbackQuestions
+                  questions={feedbackQuestions}
+                  onChange={setFeedbackQuestions}
                 />
               )}
 

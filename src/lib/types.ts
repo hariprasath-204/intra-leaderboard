@@ -96,6 +96,16 @@ export interface IndividualCertificate {
   uploadedAt: string;
 }
 
+export type FeedbackQuestionType = "text" | "rating" | "choice";
+
+export interface FeedbackQuestion {
+  id: string;
+  label: string;
+  type: FeedbackQuestionType;
+  required: boolean;
+  options?: string[];
+}
+
 export interface FeedbackSubmission {
   rollNo: string;
   name: string;
@@ -106,6 +116,7 @@ export interface FeedbackSubmission {
   department: string;
   rating: number;
   feedback: string;
+  customAnswers?: Record<string, string>;
   award: string;
   emailSent: boolean;
   emailStatus?: string;

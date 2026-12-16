@@ -36,7 +36,15 @@ export function AdminFeedbackList({ feedbacks }: AdminFeedbackListProps) {
       f.rating,
       `"${f.award.replace(/"/g, '""')}"`,
       f.emailSent ? "Yes" : "No",
-      `"${f.feedback.replace(/"/g, '""')}"`,
+      `"${[
+        f.feedback,
+        ...(f.customAnswers
+          ? Object.entries(f.customAnswers).map(([k, v]) => `${k}: ${v}`)
+          : []),
+      ]
+        .filter(Boolean)
+        .join(" | ")
+        .replace(/"/g, '""')}"`,
       f.submittedAt,
     ]);
     const csv = [headers.join(","), ...rows.map((r) => r.join(","))].join("\n");
@@ -139,7 +147,18 @@ export function AdminFeedbackList({ feedbacks }: AdminFeedbackListProps) {
                       </span>
                     </td>
                     <td className="max-w-xs px-4 py-3 text-slate-300">
-                      {f.feedback || "—"}
+                      <p>{f.feedback || "—"}</p>
+                      {f.customAnswers &&
+                        Object.keys(f.customAnswers).length > 0 && (
+                          <div className="mt-1 space-y-0.5 border-t border-ww-gold-border/20 pt-1 text-[11px] text-slate-400">
+                            {Object.entries(f.customAnswers).map(([q, a]) => (
+                              <p key={q}>
+                                <span className="text-ww-gold-light">{q}:</span>{" "}
+                                {a}
+                              </p>
+                            ))}
+                          </div>
+                        )}
                     </td>
                     <td className="px-4 py-3">
                       <span

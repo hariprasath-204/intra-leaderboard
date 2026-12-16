@@ -11,6 +11,7 @@ import { normalizeRollNo } from "./participants-csv";
 import type {
   CertificateFieldPlacement,
   CertificateTemplateConfig,
+  FeedbackQuestion,
   FeedbackSubmission,
   IndividualCertificate,
   ParticipantRecord,
@@ -18,11 +19,13 @@ import type {
 
 const PARTICIPANTS_DOC = { col: "codathon", id: "participants" };
 const TEMPLATE_DOC = { col: "codathon", id: "certificateTemplate" };
+const QUESTIONS_DOC = { col: "codathon", id: "feedbackQuestions" };
 const INDIVIDUAL_CERTS_COL = "codathon_certificates";
 const FEEDBACKS_COL = "codathon_feedbacks";
 
 const LS_PARTICIPANTS = "codathon2k26_participants_v1";
 const LS_TEMPLATE = "codathon2k26_cert_template_v1";
+const LS_QUESTIONS = "codathon2k26_feedback_questions_v1";
 const LS_INDIVIDUAL_CERTS = "codathon2k26_individual_certs_v1";
 const LS_FEEDBACKS = "codathon2k26_feedbacks_v1";
 
@@ -361,6 +364,58 @@ export async function loadAllFeedbacks(): Promise<FeedbackSubmission[]> {
         return Object.values(map).sort((a, b) =>
           b.submittedAt.localeCompare(a.submittedAt)
         );
+      }
+    } catch {
+      // ignore
+    }
+  }
+  return [];
+}
+
+export async function saveFeedbackQuestions(
+  questions: FeedbackQuestion[]
+): Promise<void> {
+  const payload = sanitize({
+    questions,
+    updatedAt: new Date().toISOString(),
+  });
+  if (typeof window !== "undefined") {
+    try {
+      window.localStorage.setItem(LS_QUESTIONS, JSON.stringify(payload));
+    } catch {
+      // ignore
+    }
+  }
+  const db = getFirebaseDb();
+  if (db) {
+    await setDoc(doc(db, QUESTIONS_DOC.col, QUESTIONS_DOC.id), payload);
+  }
+}
+
+export async function loadFeedbackQuestions(): Promise<FeedbackQuestion[]> {
+  const db = getFirebaseDb();
+  if (db) {
+    try {
+      const snap = await getDoc(doc(db, QUESTIONS_DOC.col, QUESTIONS_DOC.id));
+      if (snap.exists()) {
+        const data = snap.data() as { questions?: FeedbackQuestion[] };
+        if (Array.isArray(data.questions)) {
+          if (typeof window !== "undefined") {
+            window.localStorage.setItem(LS_QUESTIONS, JSON.stringify(data));
+          }
+          return data.questions;
+        }
+      }
+    } catch (err) {
+      console.warn("Failed loading feedback questions:", err);
+    }
+  }
+  if (typeof window !== "undefined") {
+    try {
+      const raw = window.localStorage.getItem(LS_QUESTIONS);
+      if (raw) {
+        const parsed = JSON.parse(raw) as { questions?: FeedbackQuestion[] };
+        return parsed.questions ?? [];
       }
     } catch {
       // ignore

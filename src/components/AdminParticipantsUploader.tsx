@@ -6,6 +6,7 @@ import {
   CheckCircle2,
   FileSpreadsheet,
   Search,
+  Trash2,
   Upload,
   Users,
 } from "lucide-react";
@@ -82,6 +83,34 @@ export function AdminParticipantsUploader({
     await saveParticipants(updated);
   }
 
+  async function handleDeleteParticipant(rollNo: string) {
+    setIsSaving(true);
+    setStatusMsg(null);
+    setErrorMsg(null);
+    try {
+      const updated = participants.filter((p) => p.rollNo !== rollNo);
+      await saveParticipants(updated);
+      onChange(updated);
+      setStatusMsg(`Removed participant ${rollNo} from Firebase.`);
+    } finally {
+      setIsSaving(false);
+    }
+  }
+
+  async function handleDeleteAllParticipants() {
+    if (participants.length === 0) return;
+    setIsSaving(true);
+    setStatusMsg(null);
+    setErrorMsg(null);
+    try {
+      await saveParticipants([]);
+      onChange([]);
+      setStatusMsg("Deleted all participants from Firebase.");
+    } finally {
+      setIsSaving(false);
+    }
+  }
+
   return (
     <div className="space-y-6">
       <div className="ww-card-static rounded-md p-6">
@@ -99,16 +128,30 @@ export function AdminParticipantsUploader({
             </p>
           </div>
 
-          <label className="btn-ww-primary cursor-pointer !px-4 !py-2.5 !text-xs">
-            <Upload className="h-4 w-4" />
-            <span>{isSaving ? "Uploading..." : "Upload CSV File"}</span>
-            <input
-              type="file"
-              accept=".csv,text/csv"
-              onChange={(e) => void handleCsvUpload(e)}
-              className="hidden"
-            />
-          </label>
+          <div className="flex flex-wrap items-center gap-2.5">
+            <label className="btn-ww-primary cursor-pointer !px-4 !py-2.5 !text-xs">
+              <Upload className="h-4 w-4" />
+              <span>{isSaving ? "Uploading..." : "Upload CSV File"}</span>
+              <input
+                type="file"
+                accept=".csv,text/csv"
+                onChange={(e) => void handleCsvUpload(e)}
+                className="hidden"
+              />
+            </label>
+
+            {participants.length > 0 && (
+              <button
+                type="button"
+                disabled={isSaving}
+                onClick={() => void handleDeleteAllParticipants()}
+                className="inline-flex items-center gap-1.5 rounded border border-red-500/40 bg-red-950/30 px-4 py-2.5 font-cinzel text-xs font-bold uppercase tracking-wider text-red-300 transition hover:border-red-400 hover:bg-red-950/50 disabled:opacity-40"
+              >
+                <Trash2 className="h-4 w-4" />
+                <span>Delete All Users</span>
+              </button>
+            )}
+          </div>
         </div>
 
         {statusMsg && (
@@ -187,6 +230,7 @@ export function AdminParticipantsUploader({
                   <th className="px-4 py-3">Department</th>
                   <th className="px-4 py-3">Email (Editable)</th>
                   <th className="px-4 py-3">Mobile</th>
+                  <th className="px-4 py-3 text-right">Delete</th>
                 </tr>
               </thead>
               <tbody className="divide-y divide-ww-gold-border/20">
@@ -220,7 +264,7 @@ export function AdminParticipantsUploader({
                               void handleEmailFix(p.rollNo, e.target.value);
                             }
                           }}
-                          className={`ww-input w-56 px-2.5 py-1 text-xs ${
+                          className={`ww-input w-full min-w-[190px] px-2.5 py-1 text-xs sm:w-56 ${
                             !emailCheck.valid
                               ? "!border-amber-400 text-amber-200"
                               : ""
@@ -240,6 +284,18 @@ export function AdminParticipantsUploader({
                       </td>
                       <td className="px-4 py-2.5 font-mono text-slate-300">
                         {p.mobile}
+                      </td>
+                      <td className="px-4 py-2.5 text-right">
+                        <button
+                          type="button"
+                          disabled={isSaving}
+                          onClick={() => void handleDeleteParticipant(p.rollNo)}
+                          className="rounded border border-red-500/30 p-1.5 text-red-300 transition hover:border-red-400 hover:bg-red-950/40 disabled:opacity-40"
+                          title={`Delete ${p.rollNo}`}
+                          aria-label={`Delete ${p.rollNo}`}
+                        >
+                          <Trash2 className="h-3.5 w-3.5" />
+                        </button>
                       </td>
                     </tr>
                   );
