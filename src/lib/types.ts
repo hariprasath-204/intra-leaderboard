@@ -49,3 +49,65 @@ export const EVENT_LABELS: Record<EventKey, string> = {
   coding: "Coding",
   debugging: "Debugging",
 };
+
+export interface ParticipantRecord {
+  rollNo: string;
+  name: string;
+  email: string;
+  mobile: string;
+  teamId: string;
+  college: string;
+  department: string;
+  memberSlot: 1 | 2;
+}
+
+export type CertificateFieldKey =
+  | "name"
+  | "rollNo"
+  | "teamId"
+  | "department"
+  | "college"
+  | "award";
+
+export interface CertificateFieldPlacement {
+  key: CertificateFieldKey;
+  label: string;
+  enabled: boolean;
+  xPercent: number;
+  yPercent: number;
+  fontSize: number;
+  color: string;
+  fontFamily: "Cinzel" | "Orbitron" | "Georgia" | "Arial";
+  align: "center" | "left" | "right";
+}
+
+export interface CertificateTemplateConfig {
+  imageDataUrl: string;
+  width: number;
+  height: number;
+  fields: CertificateFieldPlacement[];
+  updatedAt: string;
+}
+
+export interface IndividualCertificate {
+  rollNo: string;
+  imageDataUrl: string;
+  fileName: string;
+  uploadedAt: string;
+}
+
+export interface FeedbackSubmission {
+  rollNo: string;
+  name: string;
+  email: string;
+  mobile: string;
+  teamId: string;
+  college: string;
+  department: string;
+  rating: number;
+  feedback: string;
+  award: string;
+  emailSent: boolean;
+  emailStatus?: string;
+  submittedAt: string;
+}

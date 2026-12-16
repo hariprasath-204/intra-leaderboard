@@ -1,12 +1,17 @@
 "use client";
 
-import React, { useEffect, useRef, useState } from "react";
+import React, { useEffect, useMemo, useRef, useState } from "react";
 import { Crown, Medal, Trophy } from "lucide-react";
 import { BinaryBackground } from "./BinaryBackground";
 import { CircuitBackground } from "./CircuitBackground";
 import { MagicalBackdrop } from "./MagicalBackdrop";
 import { NeonOrbit } from "./NeonOrbit";
-import type { CodathonState, LeaderboardEntry } from "@/lib/types";
+import { loadParticipants } from "@/lib/feedback-store";
+import type {
+  CodathonState,
+  LeaderboardEntry,
+  ParticipantRecord,
+} from "@/lib/types";
 
 interface WinnersPodiumStageProps {
   state: CodathonState;
@@ -56,7 +61,13 @@ function getRankConfig(rank: number) {
   };
 }
 
-function PodiumSlot({ winner }: { winner?: LeaderboardEntry }) {
+function PodiumSlot({
+  winner,
+  memberRolls = [],
+}: {
+  winner?: LeaderboardEntry;
+  memberRolls?: string[];
+}) {
   if (!winner) {
     return <div className="hidden md:block" aria-hidden="true" />;
   }
@@ -89,6 +100,19 @@ function PodiumSlot({ winner }: { winner?: LeaderboardEntry }) {
         <h2 className="mt-5 font-mono text-2xl font-black tracking-wide text-white sm:text-3xl md:text-4xl">
           {winner.teamId}
         </h2>
+
+        {memberRolls.length > 0 && (
+          <div className="mt-2.5 flex flex-wrap items-center justify-center gap-2">
+            {memberRolls.map((roll) => (
+              <span
+                key={roll}
+                className="rounded-full border border-ww-gold-border/50 bg-ww-void/80 px-3 py-0.5 font-mono text-xs font-bold tracking-wider text-[#fae8b4] sm:text-sm"
+              >
+                {roll}
+              </span>
+            ))}
+          </div>
+        )}
 
         <div className="mt-5 rounded border border-ww-gold-border/45 bg-ww-void/85 px-5 py-4">
           <p className="font-cinzel text-xs font-bold uppercase tracking-[0.22em] text-ww-gold">
@@ -141,7 +165,35 @@ export function WinnersPodiumStage({
   isLoading,
 }: WinnersPodiumStageProps) {
   const [burstKey, setBurstKey] = useState(0);
+  const [participants, setParticipants] = useState<ParticipantRecord[]>([]);
   const prevRevealedRef = useRef<number>(state.revealedCount ?? 0);
+
+  useEffect(() => {
+    let mounted = true;
+    void loadParticipants().then((list) => {
+      if (mounted) setParticipants(list);
+    });
+    return () => {
+      mounted = false;
+    };
+  }, []);
+
+  const teamRollsMap = useMemo(() => {
+    const map = new Map<string, string[]>();
+    const sorted = [...participants].sort(
+      (a, b) => a.memberSlot - b.memberSlot
+    );
+    for (const p of sorted) {
+      const key = p.teamId.trim().toUpperCase();
+      if (!key || !p.rollNo) continue;
+      const existing = map.get(key) ?? [];
+      if (!existing.includes(p.rollNo)) {
+        existing.push(p.rollNo);
+      }
+      map.set(key, existing);
+    }
+    return map;
+  }, [participants]);
 
   const top3 = state.top3.slice(0, 3);
   const isReady = state.isLaunched && top3.length > 0;
@@ -189,17 +241,38 @@ export function WinnersPodiumStage({
           <div className="grid w-full grid-cols-1 items-end gap-5 md:grid-cols-3 md:gap-6">
             {/* LEFT SIDE: 3rd Place */}
             <div className="order-3 mx-auto w-full max-w-md md:order-1 md:max-w-none">
-              <PodiumSlot winner={third} />
+              <PodiumSlot
+                winner={third}
+                memberRolls={
+                  third
+                    ? teamRollsMap.get(third.teamId.toUpperCase()) ?? []
+                    : []
+                }
+              />
             </div>
 
             {/* CENTER: 1st Place */}
             <div className="order-1 mx-auto w-full max-w-md md:order-2 md:max-w-none">
-              <PodiumSlot winner={first} />
+              <PodiumSlot
+                winner={first}
+                memberRolls={
+                  first
+                    ? teamRollsMap.get(first.teamId.toUpperCase()) ?? []
+                    : []
+                }
+              />
             </div>
 
             {/* RIGHT SIDE: 2nd Place */}
             <div className="order-2 mx-auto w-full max-w-md md:order-3 md:max-w-none">
-              <PodiumSlot winner={second} />
+              <PodiumSlot
+                winner={second}
+                memberRolls={
+                  second
+                    ? teamRollsMap.get(second.teamId.toUpperCase()) ?? []
+                    : []
+                }
+              />
             </div>
           </div>
         )}

@@ -4,6 +4,7 @@ import React, { useEffect, useState } from "react";
 import Link from "next/link";
 import {
   ArrowRight,
+  Award,
   Bug,
   CheckCircle2,
   Code2,
@@ -12,14 +13,25 @@ import {
   ExternalLink,
   HelpCircle,
   LayoutDashboard,
+  MessageSquare,
   Radio,
   Rocket,
   Trash2,
   Trophy,
+  Users,
 } from "lucide-react";
+import { AdminCertificateManager } from "@/components/AdminCertificateManager";
 import { AdminEventUploader } from "@/components/AdminEventUploader";
+import { AdminFeedbackList } from "@/components/AdminFeedbackList";
 import { AdminLaunchPanel } from "@/components/AdminLaunchPanel";
 import { AdminLeaderboard } from "@/components/AdminLeaderboard";
+import { AdminParticipantsUploader } from "@/components/AdminParticipantsUploader";
+import {
+  loadAllFeedbacks,
+  loadAllIndividualCertificates,
+  loadCertificateTemplate,
+  loadParticipants,
+} from "@/lib/feedback-store";
 import { buildLeaderboard } from "@/lib/pdf-parser";
 import {
   createEmptyState,
@@ -31,7 +43,15 @@ import {
   unlaunchWinnersState,
   upsertEventUpload,
 } from "@/lib/store";
-import type { CodathonState, EventKey, EventUploadData } from "@/lib/types";
+import type {
+  CertificateTemplateConfig,
+  CodathonState,
+  EventKey,
+  EventUploadData,
+  FeedbackSubmission,
+  IndividualCertificate,
+  ParticipantRecord,
+} from "@/lib/types";
 
 type AdminMenu =
   | "overview"
@@ -39,12 +59,22 @@ type AdminMenu =
   | "coding"
   | "debugging"
   | "leaderboard"
-  | "launch";
+  | "launch"
+  | "participants"
+  | "certificates"
+  | "feedbacks";
 
 export default function AdminPage() {
   const [activeMenu, setActiveMenu] = useState<AdminMenu>("overview");
   const [state, setState] = useState<CodathonState>(createEmptyState);
   const [isLoaded, setIsLoaded] = useState(false);
+  const [participants, setParticipants] = useState<ParticipantRecord[]>([]);
+  const [certTemplate, setCertTemplate] =
+    useState<CertificateTemplateConfig | null>(null);
+  const [individualCerts, setIndividualCerts] = useState<
+    IndividualCertificate[]
+  >([]);
+  const [feedbacks, setFeedbacks] = useState<FeedbackSubmission[]>([]);
 
   useEffect(() => {
     let mounted = true;
@@ -52,6 +82,19 @@ export default function AdminPage() {
       if (mounted) {
         setState(loaded);
         setIsLoaded(true);
+      }
+    });
+    void Promise.all([
+      loadParticipants(),
+      loadCertificateTemplate(),
+      loadAllIndividualCertificates(),
+      loadAllFeedbacks(),
+    ]).then(([parts, tpl, indCerts, fbs]) => {
+      if (mounted) {
+        setParticipants(parts);
+        setCertTemplate(tpl);
+        setIndividualCerts(indCerts);
+        setFeedbacks(fbs);
       }
     });
     const unsub = subscribeCodathonState((updated) => {
@@ -170,6 +213,30 @@ export default function AdminPage() {
         },
       ],
     },
+    {
+      groupLabel: "FEEDBACK & E-CERTIFICATES",
+      items: [
+        {
+          id: "participants",
+          label: "Participants CSV",
+          icon: <Users className="h-4 w-4" />,
+          badge:
+            participants.length > 0 ? String(participants.length) : undefined,
+        },
+        {
+          id: "certificates",
+          label: "E-Certificates",
+          icon: <Award className="h-4 w-4" />,
+          done: Boolean(certTemplate?.imageDataUrl),
+        },
+        {
+          id: "feedbacks",
+          label: "Feedbacks",
+          icon: <MessageSquare className="h-4 w-4" />,
+          badge: feedbacks.length > 0 ? String(feedbacks.length) : undefined,
+        },
+      ],
+    },
   ];
 
   return (
@@ -252,6 +319,14 @@ export default function AdminPage() {
               className="flex w-full items-center justify-between rounded border border-white/10 bg-white/[0.02] px-3 py-2 font-cinzel text-[11px] font-bold uppercase tracking-wider text-slate-300 transition hover:border-ww-gold-border/50 hover:text-white"
             >
               <span>/winners Stage</span>
+              <ExternalLink className="h-3.5 w-3.5" />
+            </Link>
+            <Link
+              href="/feedback"
+              target="_blank"
+              className="flex w-full items-center justify-between rounded border border-white/10 bg-white/[0.02] px-3 py-2 font-cinzel text-[11px] font-bold uppercase tracking-wider text-slate-300 transition hover:border-ww-gold-border/50 hover:text-white"
+            >
+              <span>/feedback Form</span>
               <ExternalLink className="h-3.5 w-3.5" />
             </Link>
             <Link
@@ -532,6 +607,27 @@ export default function AdminPage() {
                   onLaunch={handleLaunch}
                   onUnlaunch={handleUnlaunch}
                 />
+              )}
+
+              {activeMenu === "participants" && (
+                <AdminParticipantsUploader
+                  participants={participants}
+                  onChange={setParticipants}
+                />
+              )}
+
+              {activeMenu === "certificates" && (
+                <AdminCertificateManager
+                  template={certTemplate}
+                  individualCerts={individualCerts}
+                  participants={participants}
+                  onTemplateChange={setCertTemplate}
+                  onIndividualCertsChange={setIndividualCerts}
+                />
+              )}
+
+              {activeMenu === "feedbacks" && (
+                <AdminFeedbackList feedbacks={feedbacks} />
               )}
             </>
           )}
