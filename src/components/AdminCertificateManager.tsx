@@ -93,22 +93,63 @@ export function AdminCertificateManager({
     sampleParticipant.college,
   ]);
 
+  async function uploadToCloudinary(
+    dataUrl: string,
+    publicId?: string
+  ): Promise<{ url: string; viaCloudinary: boolean }> {
+    try {
+      const res = await fetch("/api/upload-cloudinary", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({
+          dataUrl,
+          folder: "codathon2k26/certificates",
+          ...(publicId ? { publicId } : {}),
+        }),
+      });
+      const json = (await res.json()) as {
+        ok?: boolean;
+        url?: string;
+      };
+      if (json.ok && json.url) {
+        return { url: json.url, viaCloudinary: true };
+      }
+    } catch {
+      // Fallback to optimized data URL
+    }
+    return { url: dataUrl, viaCloudinary: false };
+  }
+
   async function handleTemplateImageUpload(
     e: React.ChangeEvent<HTMLInputElement>
   ) {
     const file = e.target.files?.[0];
     if (!file) return;
     setStatusMsg(null);
-    const { dataUrl, width, height } = await fileToOptimizedDataUrl(file, 1400);
-    const next: CertificateTemplateConfig = {
-      imageDataUrl: dataUrl,
-      width,
-      height,
-      fields: draft?.fields ?? createDefaultFieldPlacements(),
-      updatedAt: new Date().toISOString(),
-    };
-    setDraft(next);
-    e.target.value = "";
+    setIsSaving(true);
+    try {
+      const { dataUrl, width, height } = await fileToOptimizedDataUrl(
+        file,
+        1400
+      );
+      const uploaded = await uploadToCloudinary(dataUrl, "template");
+      const next: CertificateTemplateConfig = {
+        imageDataUrl: uploaded.url,
+        width,
+        height,
+        fields: activeDraft?.fields ?? createDefaultFieldPlacements(),
+        updatedAt: new Date().toISOString(),
+      };
+      setDraft(next);
+      setStatusMsg(
+        uploaded.viaCloudinary
+          ? "Template uploaded to Cloudinary. Position your fields and click Save Template."
+          : "Template loaded locally. Configure Cloudinary env vars for CDN storage."
+      );
+    } finally {
+      setIsSaving(false);
+      e.target.value = "";
+    }
   }
 
   function updateField(
@@ -183,9 +224,10 @@ export function AdminCertificateManager({
     setStatusMsg(null);
     try {
       const { dataUrl } = await fileToOptimizedDataUrl(file, 1400);
+      const uploaded = await uploadToCloudinary(dataUrl, `cert_${rollNo}`);
       const cert: IndividualCertificate = {
         rollNo,
-        imageDataUrl: dataUrl,
+        imageDataUrl: uploaded.url,
         fileName: file.name,
         uploadedAt: new Date().toISOString(),
       };
@@ -196,7 +238,11 @@ export function AdminCertificateManager({
       ];
       onIndividualCertsChange(nextList);
       setTargetRollNo("");
-      setStatusMsg(`Uploaded custom certificate for Roll No ${rollNo}.`);
+      setStatusMsg(
+        `Uploaded custom certificate for Roll No ${rollNo}${
+          uploaded.viaCloudinary ? " (stored on Cloudinary)" : ""
+        }.`
+      );
     } finally {
       setIsSaving(false);
       e.target.value = "";

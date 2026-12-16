@@ -27,9 +27,12 @@ export async function POST(req: Request) {
       );
     }
 
-    if (!imageDataUrl.startsWith("data:image/")) {
+    if (
+      !imageDataUrl.startsWith("data:image/") &&
+      !imageDataUrl.startsWith("https://")
+    ) {
       return NextResponse.json(
-        { ok: false, error: "Valid certificate image data URL is required." },
+        { ok: false, error: "Valid certificate image URL is required." },
         { status: 400 }
       );
     }
@@ -51,16 +54,37 @@ export async function POST(req: Request) {
       });
     }
 
-    const match = imageDataUrl.match(/^data:image\/(png|jpeg|jpg);base64,(.+)$/i);
-    if (!match) {
-      return NextResponse.json(
-        { ok: false, error: "Unsupported certificate image format." },
-        { status: 400 }
-      );
-    }
+    let attachment: {
+      filename: string;
+      content?: Buffer;
+      path?: string;
+      contentType?: string;
+    };
 
-    const ext = match[1].toLowerCase() === "png" ? "png" : "jpg";
-    const buffer = Buffer.from(match[2], "base64");
+    if (imageDataUrl.startsWith("https://")) {
+      attachment = {
+        filename: `Codathon2K26_Certificate_${rollNo}.png`,
+        path: imageDataUrl,
+      };
+    } else {
+      const match = imageDataUrl.match(
+        /^data:image\/(png|jpeg|jpg);base64,(.+)$/i
+      );
+      if (!match) {
+        return NextResponse.json(
+          { ok: false, error: "Unsupported certificate image format." },
+          { status: 400 }
+        );
+      }
+
+      const ext = match[1].toLowerCase() === "png" ? "png" : "jpg";
+      const buffer = Buffer.from(match[2], "base64");
+      attachment = {
+        filename: `Codathon2K26_Certificate_${rollNo}.${ext}`,
+        content: buffer,
+        contentType: ext === "png" ? "image/png" : "image/jpeg",
+      };
+    }
 
     const transporter = nodemailer.createTransport({
       host: smtpHost,
@@ -88,13 +112,7 @@ export async function POST(req: Request) {
           </p>
         </div>
       `,
-      attachments: [
-        {
-          filename: `Codathon2K26_Certificate_${rollNo}.${ext}`,
-          content: buffer,
-          contentType: ext === "png" ? "image/png" : "image/jpeg",
-        },
-      ],
+      attachments: [attachment],
     });
 
     return NextResponse.json({
