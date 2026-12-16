@@ -12,7 +12,6 @@ import {
   Sparkles,
   Trophy,
 } from "lucide-react";
-import { isValidTeamName } from "@/lib/pdf-parser";
 import type { CodathonState, EventKey } from "@/lib/types";
 
 interface AdminLaunchPanelProps {
@@ -150,13 +149,8 @@ export function AdminLaunchPanel({
                   <Crown className="h-5 w-5 text-ww-gold-bright" />
                 )}
               </div>
-              <p className="mt-3 font-mono text-sm font-bold text-ww-gold">
+              <h4 className="mt-3 font-mono text-xl font-extrabold text-white">
                 {team.teamId}
-              </p>
-              <h4 className="mt-1 font-cinzel text-xl font-extrabold text-white">
-                {isValidTeamName(team.teamName, team.teamId)
-                  ? team.teamName
-                  : team.teamId}
               </h4>
               <div className="mt-4 grid grid-cols-3 gap-2 border-t border-ww-gold-border/30 pt-3 text-center text-xs">
                 <div>

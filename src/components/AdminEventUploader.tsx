@@ -13,7 +13,7 @@ import {
   Trash2,
   Upload,
 } from "lucide-react";
-import { isValidTeamName, normalizeTeamId, recalculateEventScores } from "@/lib/pdf-parser";
+import { normalizeTeamId, recalculateEventScores } from "@/lib/pdf-parser";
 import { downloadSampleEventPdf } from "@/lib/sample-pdfs";
 import { EVENT_LABELS, type EventKey, type EventTeamScore, type EventUploadData } from "@/lib/types";
 
@@ -429,7 +429,6 @@ export function AdminEventUploader({
                 <tr className="border-b border-ww-gold-border/40 bg-ww-void/70 font-cinzel text-[11px] uppercase tracking-widest text-ww-gold">
                   <th className="px-5 py-3">#</th>
                   <th className="px-5 py-3">Team ID</th>
-                  <th className="px-5 py-3">Team Name</th>
                   <th className="px-5 py-3 text-right">Raw Score</th>
                   <th className="px-5 py-3 text-right">Normalized (/10)</th>
                   <th className="px-5 py-3 text-right">Action</th>
@@ -446,11 +445,6 @@ export function AdminEventUploader({
                     </td>
                     <td className="px-5 py-3 font-mono font-semibold text-ww-gold-bright">
                       {team.teamId}
-                    </td>
-                    <td className="px-5 py-3 text-slate-300">
-                      {isValidTeamName(team.teamName, team.teamId)
-                        ? team.teamName
-                        : "—"}
                     </td>
                     <td className="px-5 py-3 text-right font-mono text-slate-300">
                       {team.rawScore} / {team.maxScore}

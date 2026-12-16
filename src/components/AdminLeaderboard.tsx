@@ -2,7 +2,6 @@
 
 import React, { useMemo, useState } from "react";
 import { Award, Download, Search, Trophy } from "lucide-react";
-import { isValidTeamName } from "@/lib/pdf-parser";
 import type { EventKey, EventUploadData, LeaderboardEntry } from "@/lib/types";
 
 interface AdminLeaderboardProps {
@@ -25,11 +24,7 @@ export function AdminLeaderboard({
   const filtered = useMemo(() => {
     const q = query.trim().toLowerCase();
     if (!q) return leaderboard;
-    return leaderboard.filter(
-      (row) =>
-        row.teamId.toLowerCase().includes(q) ||
-        row.teamName.toLowerCase().includes(q)
-    );
+    return leaderboard.filter((row) => row.teamId.toLowerCase().includes(q));
   }, [leaderboard, query]);
 
   function exportCsv() {
@@ -37,7 +32,6 @@ export function AdminLeaderboard({
     const headers = [
       "Rank",
       "Team ID",
-      "Team Name",
       "Quiz (/10)",
       "Coding (/10)",
       "Debugging (/10)",
@@ -47,7 +41,6 @@ export function AdminLeaderboard({
     const rows = leaderboard.map((r) => [
       r.rank,
       r.teamId,
-      `"${r.teamName.replace(/"/g, '""')}"`,
       r.quiz.toFixed(2),
       r.coding.toFixed(2),
       r.debugging.toFixed(2),
@@ -191,7 +184,7 @@ export function AdminLeaderboard({
                 type="text"
                 value={query}
                 onChange={(e) => setQuery(e.target.value)}
-                placeholder="Search COD26-T01 or name..."
+                placeholder="Search COD26-T01..."
                 className="ww-input py-1.5 pl-8 pr-3 text-xs"
               />
             </div>
@@ -203,7 +196,6 @@ export function AdminLeaderboard({
                 <tr className="border-b border-ww-gold-border/50 bg-ww-void/80 font-cinzel text-[11px] uppercase tracking-widest text-ww-gold">
                   <th className="px-4 py-3.5">Rank</th>
                   <th className="px-4 py-3.5">Team ID</th>
-                  <th className="px-4 py-3.5">Team Name</th>
                   <th className="px-4 py-3.5 text-right">Quiz (/10)</th>
                   <th className="px-4 py-3.5 text-right">Coding (/10)</th>
                   <th className="px-4 py-3.5 text-right">Debugging (/10)</th>
@@ -240,11 +232,6 @@ export function AdminLeaderboard({
                       </td>
                       <td className="px-4 py-3.5 font-mono font-semibold text-ww-gold-bright">
                         {row.teamId}
-                      </td>
-                      <td className="px-4 py-3.5 font-medium text-slate-100">
-                        {isValidTeamName(row.teamName, row.teamId)
-                          ? row.teamName
-                          : "—"}
                       </td>
                       <td className="px-4 py-3.5 text-right font-mono text-slate-300">
                         {row.quiz.toFixed(2)}

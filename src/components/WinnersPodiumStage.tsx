@@ -6,7 +6,6 @@ import { BinaryBackground } from "./BinaryBackground";
 import { CircuitBackground } from "./CircuitBackground";
 import { MagicalBackdrop } from "./MagicalBackdrop";
 import { NeonOrbit } from "./NeonOrbit";
-import { isValidTeamName } from "@/lib/pdf-parser";
 import type { CodathonState, LeaderboardEntry } from "@/lib/types";
 
 interface WinnersPodiumStageProps {
@@ -63,7 +62,6 @@ function PodiumSlot({ winner }: { winner?: LeaderboardEntry }) {
   }
 
   const cfg = getRankConfig(winner.rank);
-  const hasCustomName = isValidTeamName(winner.teamName, winner.teamId);
 
   return (
     <div
@@ -91,11 +89,6 @@ function PodiumSlot({ winner }: { winner?: LeaderboardEntry }) {
         <h2 className="mt-5 font-mono text-2xl font-black tracking-wide text-white sm:text-3xl md:text-4xl">
           {winner.teamId}
         </h2>
-        {hasCustomName && (
-          <p className="mt-1 font-cinzel text-base font-bold text-[#fae8b4] sm:text-lg">
-            {winner.teamName}
-          </p>
-        )}
 
         <div className="mt-5 rounded border border-ww-gold-border/45 bg-ww-void/85 px-5 py-4">
           <p className="font-cinzel text-xs font-bold uppercase tracking-[0.22em] text-ww-gold">
