@@ -1,4 +1,5 @@
 import type { Metadata } from "next";
+import { FirebaseAnalytics } from "@/components/FirebaseAnalytics";
 import "./globals.css";
 
 export const metadata: Metadata = {
@@ -11,6 +12,7 @@ export default function RootLayout({ children }: LayoutProps<"/">) {
   return (
     <html lang="en" className="h-full antialiased dark">
       <body className="min-h-full flex flex-col bg-ww-void text-[#e6e8ed] selection:bg-ww-gold/30 selection:text-ww-gold-light">
+        <FirebaseAnalytics />
         {children}
       </body>
     </html>

@@ -3,6 +3,7 @@
 import React, { useEffect, useState } from "react";
 import Link from "next/link";
 import {
+  Database,
   ExternalLink,
   Loader2,
   RotateCcw,
@@ -11,12 +12,13 @@ import {
 import { MagicalBackdrop } from "@/components/MagicalBackdrop";
 import {
   createEmptyState,
+  isFirebaseConfigured,
   loadCodathonState,
   resetRevealState,
   revealNextWinnerState,
   subscribeCodathonState,
 } from "@/lib/store";
-import type { CodathonState } from "@/lib/types";
+import type { CodathonState, EventKey } from "@/lib/types";
 
 export default function ButtonRemotePage() {
   const [state, setState] = useState<CodathonState>(createEmptyState);
@@ -44,19 +46,18 @@ export default function ButtonRemotePage() {
     };
   }, []);
 
-  const top3 =
-    state.top3.length > 0
-      ? state.top3.slice(0, 3)
-      : state.leaderboard.slice(0, 3);
-  const hasWinners = top3.length > 0;
-  const revealedCount = Math.min(
-    top3.length,
-    Math.max(0, state.revealedCount ?? 0)
-  );
-  const allRevealed = hasWinners && revealedCount >= top3.length;
+  const top3 = state.top3.slice(0, 3);
+  const uploadedCount = (["quiz", "coding", "debugging"] as EventKey[]).filter(
+    (k) => Boolean(state.events[k])
+  ).length;
+  const isReadyToReveal = state.isLaunched && top3.length > 0;
+  const revealedCount = isReadyToReveal
+    ? Math.min(top3.length, Math.max(0, state.revealedCount ?? 0))
+    : 0;
+  const allRevealed = isReadyToReveal && revealedCount >= top3.length;
 
   async function handleRevealClick() {
-    if (!hasWinners || allRevealed || isUpdating) return;
+    if (!isReadyToReveal || allRevealed || isUpdating) return;
     setIsUpdating(true);
     try {
       const next = await revealNextWinnerState(state);
@@ -91,8 +92,18 @@ export default function ButtonRemotePage() {
       <MagicalBackdrop burstKey={burstKey} />
 
       {/* Top Bar */}
-      <header className="relative z-20 mx-auto flex w-full max-w-md items-center justify-between">
-        <span className="ww-category-badge">Stage Remote</span>
+      <header className="relative z-20 mx-auto flex w-full max-w-md items-center justify-between gap-2">
+        <div className="flex items-center gap-2">
+          <span className="ww-category-badge">Stage Remote</span>
+          <span className="inline-flex items-center gap-1 rounded-full border border-ww-gold-border/35 bg-ww-surface/80 px-2.5 py-1 font-cinzel text-[10px] font-bold uppercase tracking-wider text-slate-300">
+            <Database
+              className={`h-3 w-3 ${
+                isFirebaseConfigured ? "text-emerald-400" : "text-[#ffd700]"
+              }`}
+            />
+            {isFirebaseConfigured ? "Firebase" : "Local"}
+          </span>
+        </div>
         <Link
           href="/winners"
           target="_blank"
@@ -130,17 +141,24 @@ export default function ButtonRemotePage() {
           <div className="ww-card-static w-full p-6 font-cinzel text-xs uppercase tracking-widest text-ww-gold-light">
             Connecting to Stage...
           </div>
-        ) : !hasWinners ? (
+        ) : !isReadyToReveal ? (
           <div className="ww-card-static w-full p-6">
             <p className="font-cinzel text-sm font-bold text-ww-gold-light">
-              No Leaderboard Data Found
+              {uploadedCount === 3
+                ? "Ready — Awaiting Launch"
+                : "Standby — Awaiting PDFs & Launch"}
+            </p>
+            <p className="mt-2 font-mono text-xs text-emerald-400">
+              PDFs Uploaded: {uploadedCount} / 3
             </p>
             <p className="mt-2 text-xs text-slate-400">
-              Upload the Quiz, Coding, and Debugging PDFs in{" "}
+              {uploadedCount < 3
+                ? "Upload the Quiz, Coding, and Debugging PDFs and click Launch Winner in "
+                : "All 3 PDFs are uploaded. Click Launch Winner in "}
               <Link href="/admin" className="text-ww-gold-bright underline">
                 /admin
               </Link>{" "}
-              first.
+              to automatically unlock the Reveal button here.
             </p>
           </div>
         ) : (

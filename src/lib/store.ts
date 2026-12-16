@@ -73,7 +73,10 @@ export async function saveCodathonState(state: CodathonState): Promise<void> {
   if (db) {
     try {
       const ref = doc(db, FIRESTORE_COLLECTION, FIRESTORE_DOC_ID);
-      await setDoc(ref, nextState);
+      const firestorePayload = JSON.parse(
+        JSON.stringify(nextState)
+      ) as CodathonState;
+      await setDoc(ref, firestorePayload);
     } catch (err) {
       console.error("Firestore write failed:", err);
       throw err;
@@ -179,10 +182,11 @@ export async function launchWinnersState(
 export async function unlaunchWinnersState(
   current: CodathonState
 ): Promise<CodathonState> {
+  const { launchedAt: _removed, ...rest } = current;
+  void _removed;
   const nextState: CodathonState = {
-    ...current,
+    ...rest,
     isLaunched: false,
-    launchedAt: undefined,
     revealedCount: 0,
     updatedAt: new Date().toISOString(),
   };
