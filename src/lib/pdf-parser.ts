@@ -226,21 +226,19 @@ export function parsePdfTextToScores(
     }
   }
 
-  const teams: EventTeamScore[] = deduped
-    .map((row) => {
-      const maxForRow =
-        overrideMaxScore && overrideMaxScore > 0
-          ? overrideMaxScore
-          : row.explicitMax ?? detectedMaxScore;
-      return {
-        teamId: row.teamId,
-        teamName: row.teamName || `Team ${row.teamId}`,
-        rawScore: round2(row.rawScore),
-        maxScore: round2(maxForRow),
-        scoreOutOf10: normalizeTo10(row.rawScore, maxForRow),
-      };
-    })
-    .sort((a, b) => a.teamId.localeCompare(b.teamId));
+  const teams: EventTeamScore[] = deduped.map((row) => {
+    const maxForRow =
+      overrideMaxScore && overrideMaxScore > 0
+        ? overrideMaxScore
+        : row.explicitMax ?? detectedMaxScore;
+    return {
+      teamId: row.teamId,
+      teamName: row.teamName || `Team ${row.teamId}`,
+      rawScore: round2(row.rawScore),
+      maxScore: round2(maxForRow),
+      scoreOutOf10: normalizeTo10(row.rawScore, maxForRow),
+    };
+  });
 
   return { teams, detectedMaxScore };
 }

@@ -186,17 +186,17 @@ export function AdminEventUploader({
 
     const normalizedId = normalizeTeamId(trimmedId);
     const rounded = Math.round(parsedScore * 100) / 100;
-    const filtered = displayTeams.filter((t) => t.teamId !== normalizedId);
-    const updated: EventTeamScore[] = [
-      ...filtered,
-      {
-        teamId: normalizedId,
-        teamName: `Team ${normalizedId}`,
-        rawScore: rounded,
-        maxScore: 10,
-        scoreOutOf10: rounded,
-      },
-    ].sort((a, b) => a.teamId.localeCompare(b.teamId));
+    const newEntry: EventTeamScore = {
+      teamId: normalizedId,
+      teamName: `Team ${normalizedId}`,
+      rawScore: rounded,
+      maxScore: 10,
+      scoreOutOf10: rounded,
+    };
+    const exists = displayTeams.some((t) => t.teamId === normalizedId);
+    const updated: EventTeamScore[] = exists
+      ? displayTeams.map((t) => (t.teamId === normalizedId ? newEntry : t))
+      : [...displayTeams, newEntry];
 
     setIsSaving(true);
     try {
