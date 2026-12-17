@@ -1,19 +1,47 @@
 "use client";
 
-import React, { useMemo } from "react";
-import { Download, MailCheck, MessageSquare, Star } from "lucide-react";
+import React, { useMemo, useState } from "react";
+import { Download, MailCheck, MessageSquare, Star, Trash2 } from "lucide-react";
+import { deleteAllFeedbacks, deleteFeedback } from "@/lib/feedback-store";
 import type { FeedbackSubmission } from "@/lib/types";
 
 interface AdminFeedbackListProps {
   feedbacks: FeedbackSubmission[];
+  onChange: (next: FeedbackSubmission[]) => void;
 }
 
-export function AdminFeedbackList({ feedbacks }: AdminFeedbackListProps) {
+export function AdminFeedbackList({
+  feedbacks,
+  onChange,
+}: AdminFeedbackListProps) {
+  const [isDeleting, setIsDeleting] = useState(false);
+
   const avgRating = useMemo(() => {
     if (feedbacks.length === 0) return 0;
     const sum = feedbacks.reduce((acc, f) => acc + f.rating, 0);
     return sum / feedbacks.length;
   }, [feedbacks]);
+
+  async function handleDeleteOne(rollNo: string) {
+    setIsDeleting(true);
+    try {
+      await deleteFeedback(rollNo);
+      onChange(feedbacks.filter((f) => f.rollNo !== rollNo));
+    } finally {
+      setIsDeleting(false);
+    }
+  }
+
+  async function handleDeleteAll() {
+    if (feedbacks.length === 0) return;
+    setIsDeleting(true);
+    try {
+      await deleteAllFeedbacks();
+      onChange([]);
+    } finally {
+      setIsDeleting(false);
+    }
+  }
 
   function exportCsv() {
     if (feedbacks.length === 0) return;
@@ -67,15 +95,29 @@ export function AdminFeedbackList({ feedbacks }: AdminFeedbackListProps) {
           </h2>
         </div>
 
-        <button
-          type="button"
-          onClick={exportCsv}
-          disabled={feedbacks.length === 0}
-          className="btn-ww-primary !px-4 !py-2 !text-xs disabled:opacity-40"
-        >
-          <Download className="h-4 w-4" />
-          Export CSV
-        </button>
+        <div className="flex flex-wrap items-center gap-2.5">
+          <button
+            type="button"
+            onClick={exportCsv}
+            disabled={feedbacks.length === 0}
+            className="btn-ww-primary !px-4 !py-2 !text-xs disabled:opacity-40"
+          >
+            <Download className="h-4 w-4" />
+            Export CSV
+          </button>
+
+          {feedbacks.length > 0 && (
+            <button
+              type="button"
+              disabled={isDeleting}
+              onClick={() => void handleDeleteAll()}
+              className="inline-flex items-center gap-1.5 rounded border border-red-500/40 bg-red-950/30 px-4 py-2 font-cinzel text-xs font-bold uppercase tracking-wider text-red-300 transition hover:border-red-400 hover:bg-red-950/50 disabled:opacity-40"
+            >
+              <Trash2 className="h-4 w-4" />
+              Delete All
+            </button>
+          )}
+        </div>
       </div>
 
       <div className="grid grid-cols-1 gap-4 sm:grid-cols-3">
@@ -130,6 +172,7 @@ export function AdminFeedbackList({ feedbacks }: AdminFeedbackListProps) {
                   <th className="px-4 py-3">Rating</th>
                   <th className="px-4 py-3">Feedback</th>
                   <th className="px-4 py-3">Email Status</th>
+                  <th className="px-4 py-3 text-right">Delete</th>
                 </tr>
               </thead>
               <tbody className="divide-y divide-ww-gold-border/20">
@@ -170,6 +213,18 @@ export function AdminFeedbackList({ feedbacks }: AdminFeedbackListProps) {
                       >
                         {f.emailSent ? "Sent" : "Downloaded"}
                       </span>
+                    </td>
+                    <td className="px-4 py-3 text-right">
+                      <button
+                        type="button"
+                        disabled={isDeleting}
+                        onClick={() => void handleDeleteOne(f.rollNo)}
+                        className="rounded border border-red-500/30 p-1.5 text-red-300 transition hover:border-red-400 hover:bg-red-950/40 disabled:opacity-40"
+                        title={`Delete feedback for ${f.rollNo}`}
+                        aria-label={`Delete feedback for ${f.rollNo}`}
+                      >
+                        <Trash2 className="h-3.5 w-3.5" />
+                      </button>
                     </td>
                   </tr>
                 ))}

@@ -212,6 +212,20 @@ export async function loadCertificateTemplate(): Promise<CertificateTemplateConf
   return null;
 }
 
+export async function deleteCertificateTemplate(): Promise<void> {
+  if (typeof window !== "undefined") {
+    try {
+      window.localStorage.removeItem(LS_TEMPLATE);
+    } catch {
+      // ignore
+    }
+  }
+  const db = getFirebaseDb();
+  if (db) {
+    await deleteDoc(doc(db, TEMPLATE_DOC.col, TEMPLATE_DOC.id));
+  }
+}
+
 export async function saveIndividualCertificate(
   cert: IndividualCertificate
 ): Promise<void> {
@@ -319,6 +333,21 @@ export async function deleteIndividualCertificate(
   }
 }
 
+export async function deleteAllIndividualCertificates(): Promise<void> {
+  if (typeof window !== "undefined") {
+    try {
+      window.localStorage.removeItem(LS_INDIVIDUAL_CERTS);
+    } catch {
+      // ignore
+    }
+  }
+  const db = getFirebaseDb();
+  if (db) {
+    const snap = await getDocs(collection(db, INDIVIDUAL_CERTS_COL));
+    await Promise.all(snap.docs.map((d) => deleteDoc(d.ref)));
+  }
+}
+
 export async function saveFeedback(
   submission: FeedbackSubmission
 ): Promise<void> {
@@ -370,6 +399,41 @@ export async function loadAllFeedbacks(): Promise<FeedbackSubmission[]> {
     }
   }
   return [];
+}
+
+export async function deleteFeedback(rollNo: string): Promise<void> {
+  const normalizedRoll = normalizeRollNo(rollNo);
+  if (typeof window !== "undefined") {
+    try {
+      const raw = window.localStorage.getItem(LS_FEEDBACKS);
+      if (raw) {
+        const map = JSON.parse(raw) as Record<string, FeedbackSubmission>;
+        delete map[normalizedRoll];
+        window.localStorage.setItem(LS_FEEDBACKS, JSON.stringify(map));
+      }
+    } catch {
+      // ignore
+    }
+  }
+  const db = getFirebaseDb();
+  if (db) {
+    await deleteDoc(doc(db, FEEDBACKS_COL, normalizedRoll));
+  }
+}
+
+export async function deleteAllFeedbacks(): Promise<void> {
+  if (typeof window !== "undefined") {
+    try {
+      window.localStorage.removeItem(LS_FEEDBACKS);
+    } catch {
+      // ignore
+    }
+  }
+  const db = getFirebaseDb();
+  if (db) {
+    const snap = await getDocs(collection(db, FEEDBACKS_COL));
+    await Promise.all(snap.docs.map((d) => deleteDoc(d.ref)));
+  }
 }
 
 export async function saveFeedbackQuestions(

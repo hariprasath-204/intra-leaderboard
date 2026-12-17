@@ -16,6 +16,8 @@ import {
 } from "@/lib/certificate-renderer";
 import {
   createDefaultFieldPlacements,
+  deleteAllIndividualCertificates,
+  deleteCertificateTemplate,
   deleteIndividualCertificate,
   saveCertificateTemplate,
   saveIndividualCertificate,
@@ -33,7 +35,7 @@ interface AdminCertificateManagerProps {
   template: CertificateTemplateConfig | null;
   individualCerts: IndividualCertificate[];
   participants: ParticipantRecord[];
-  onTemplateChange: (next: CertificateTemplateConfig) => void;
+  onTemplateChange: (next: CertificateTemplateConfig | null) => void;
   onIndividualCertsChange: (next: IndividualCertificate[]) => void;
 }
 
@@ -250,10 +252,43 @@ export function AdminCertificateManager({
   }
 
   async function handleDeleteIndividual(rollNo: string) {
-    await deleteIndividualCertificate(rollNo);
-    onIndividualCertsChange(
-      individualCerts.filter((c) => c.rollNo !== rollNo)
-    );
+    setIsSaving(true);
+    try {
+      await deleteIndividualCertificate(rollNo);
+      onIndividualCertsChange(
+        individualCerts.filter((c) => c.rollNo !== rollNo)
+      );
+      setStatusMsg(`Deleted certificate for Roll No ${rollNo}.`);
+    } finally {
+      setIsSaving(false);
+    }
+  }
+
+  async function handleDeleteTemplate() {
+    setIsSaving(true);
+    setStatusMsg(null);
+    try {
+      await deleteCertificateTemplate();
+      setDraft(null);
+      setPreviewUrl(null);
+      onTemplateChange(null);
+      setStatusMsg("Deleted certificate template from Firebase.");
+    } finally {
+      setIsSaving(false);
+    }
+  }
+
+  async function handleDeleteAllIndividual() {
+    if (individualCerts.length === 0) return;
+    setIsSaving(true);
+    setStatusMsg(null);
+    try {
+      await deleteAllIndividualCertificates();
+      onIndividualCertsChange([]);
+      setStatusMsg("Deleted all individual certificates from Firebase.");
+    } finally {
+      setIsSaving(false);
+    }
   }
 
   const activeField = draft?.fields.find((f) => f.key === selectedField);
@@ -313,18 +348,34 @@ export function AdminCertificateManager({
                   {activeField?.label ?? selectedField}
                 </strong>
               </p>
-              <label className="btn-ww-primary cursor-pointer !px-3.5 !py-2 !text-xs">
-                <ImagePlus className="h-4 w-4" />
-                <span>
-                  {draft?.imageDataUrl ? "Change Template" : "Upload Template"}
-                </span>
-                <input
-                  type="file"
-                  accept="image/png,image/jpeg,image/webp"
-                  onChange={(e) => void handleTemplateImageUpload(e)}
-                  className="hidden"
-                />
-              </label>
+              <div className="flex flex-wrap items-center gap-2">
+                <label className="btn-ww-primary cursor-pointer !px-3.5 !py-2 !text-xs">
+                  <ImagePlus className="h-4 w-4" />
+                  <span>
+                    {activeDraft?.imageDataUrl
+                      ? "Change Template"
+                      : "Upload Template"}
+                  </span>
+                  <input
+                    type="file"
+                    accept="image/png,image/jpeg,image/webp"
+                    onChange={(e) => void handleTemplateImageUpload(e)}
+                    className="hidden"
+                  />
+                </label>
+
+                {activeDraft?.imageDataUrl && (
+                  <button
+                    type="button"
+                    disabled={isSaving}
+                    onClick={() => void handleDeleteTemplate()}
+                    className="inline-flex items-center gap-1.5 rounded border border-red-500/40 bg-red-950/30 px-3.5 py-2 font-cinzel text-xs font-bold uppercase tracking-wider text-red-300 transition hover:border-red-400 hover:bg-red-950/50 disabled:opacity-40"
+                  >
+                    <Trash2 className="h-4 w-4" />
+                    <span>Delete Template</span>
+                  </button>
+                )}
+              </div>
             </div>
 
             {draft?.imageDataUrl ? (
@@ -590,6 +641,18 @@ export function AdminCertificateManager({
                   className="hidden"
                 />
               </label>
+
+              {individualCerts.length > 0 && (
+                <button
+                  type="button"
+                  disabled={isSaving}
+                  onClick={() => void handleDeleteAllIndividual()}
+                  className="inline-flex items-center gap-1.5 rounded border border-red-500/40 bg-red-950/30 px-4 py-2 font-cinzel text-xs font-bold uppercase tracking-wider text-red-300 transition hover:border-red-400 hover:bg-red-950/50 disabled:opacity-40"
+                >
+                  <Trash2 className="h-4 w-4" />
+                  <span>Delete All Individual</span>
+                </button>
+              )}
             </div>
           </div>
 

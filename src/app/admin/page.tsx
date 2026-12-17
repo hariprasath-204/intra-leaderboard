@@ -653,7 +653,10 @@ export default function AdminPage() {
               )}
 
               {activeMenu === "feedbacks" && (
-                <AdminFeedbackList feedbacks={feedbacks} />
+                <AdminFeedbackList
+                  feedbacks={feedbacks}
+                  onChange={setFeedbacks}
+                />
               )}
             </>
           )}
