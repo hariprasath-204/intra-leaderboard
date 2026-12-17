@@ -75,10 +75,10 @@ export default function ButtonRemotePage() {
   const nextStep = revealedCount + 1;
   const buttonText =
     nextStep === 1
-      ? "Reveal 1st Prize"
+      ? "Reveal 3rd Prize"
       : nextStep === 2
       ? "Reveal 2nd Prize"
-      : "Reveal 3rd Prize";
+      : "Reveal 1st Prize";
 
   return (
     <EventHero burstKey={burstKey}>

@@ -208,9 +208,9 @@ export function WinnersPodiumStage({
     prevRevealedRef.current = revealedCount;
   }, [revealedCount]);
 
-  const first = revealedCount >= 1 ? top3[0] : undefined;
+  const third = revealedCount >= 1 ? top3[2] : undefined;
   const second = revealedCount >= 2 ? top3[1] : undefined;
-  const third = revealedCount >= 3 ? top3[2] : undefined;
+  const first = revealedCount >= 3 ? top3[0] : undefined;
 
   return (
     <section className="relative flex min-h-[100svh] w-full flex-col justify-between overflow-hidden bg-[var(--ww-bg-void)]">

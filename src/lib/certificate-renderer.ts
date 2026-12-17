@@ -57,6 +57,13 @@ function loadImage(src: string): Promise<HTMLImageElement> {
   });
 }
 
+export function formatDepartmentForCertificate(department: string): string {
+  return department
+    .trim()
+    .replace(/^(?:department|dept\.?)\s+of\s+/i, "")
+    .trim();
+}
+
 function resolveFieldValue(
   key: CertificateFieldKey,
   data: CertificateRenderData
@@ -69,7 +76,7 @@ function resolveFieldValue(
     case "teamId":
       return data.teamId;
     case "department":
-      return data.department;
+      return formatDepartmentForCertificate(data.department);
     case "college":
       return data.college;
     case "award":
