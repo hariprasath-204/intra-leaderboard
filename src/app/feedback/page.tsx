@@ -60,8 +60,6 @@ export default function FeedbackPage() {
   const [email, setEmail] = useState("");
   const [mobile, setMobile] = useState("");
 
-  const [rating, setRating] = useState(5);
-  const [feedback, setFeedback] = useState("");
   const [questions, setQuestions] = useState<FeedbackQuestion[]>([]);
   const [customAnswers, setCustomAnswers] = useState<Record<string, string>>(
     {}
@@ -254,8 +252,8 @@ export default function FeedbackPage() {
         teamId: teamId.trim().toUpperCase(),
         college: college.trim(),
         department: department.trim(),
-        rating,
-        feedback: feedback.trim(),
+        rating: 5,
+        feedback: "",
         ...(Object.keys(labeledAnswers).length > 0
           ? { customAnswers: labeledAnswers }
           : {}),
@@ -581,53 +579,12 @@ export default function FeedbackPage() {
               </button>
             </div>
 
-            {/* Rating & Feedback */}
+            {/* Feedback Questions */}
             <div className="space-y-4">
-              <div>
-                <p className="font-cinzel text-xs font-bold uppercase tracking-wider text-[#ffd700]">
-                  2. Rate Our Website &amp; Event Experience
-                </p>
-                <div className="mt-2 flex items-center gap-2">
-                  {[1, 2, 3, 4, 5].map((star) => (
-                    <button
-                      key={star}
-                      type="button"
-                      onClick={() => setRating(star)}
-                      className="rounded p-1 transition hover:scale-110"
-                      aria-label={`Rate ${star} stars`}
-                    >
-                      <Star
-                        className={`h-7 w-7 ${
-                          star <= rating
-                            ? "fill-[#ffd700] text-[#ffd700] drop-shadow-[0_0_8px_rgba(255,215,0,0.6)]"
-                            : "text-slate-600"
-                        }`}
-                      />
-                    </button>
-                  ))}
-                  <span className="ml-2 font-mono text-xs text-slate-300">
-                    {rating} / 5
-                  </span>
-                </div>
-              </div>
-
-              <label className="block space-y-1 text-xs">
-                <span className="font-cinzel font-bold uppercase tracking-wider text-slate-300">
-                  Your Feedback / Suggestions
-                </span>
-                <textarea
-                  rows={3}
-                  value={feedback}
-                  onChange={(e) => setFeedback(e.target.value)}
-                  placeholder="Share your thoughts about Codathon 2K26 and this website..."
-                  className="ww-input w-full px-3 py-2 text-sm"
-                />
-              </label>
-
-              {questions.length > 0 && (
-                <div className="space-y-4 border-t border-ww-gold-border/20 pt-4">
+              {questions.length > 0 ? (
+                <div className="space-y-4">
                   <p className="font-cinzel text-xs font-bold uppercase tracking-wider text-[#ffd700]">
-                    3. Event Questions
+                    2. Event Feedback Questions
                   </p>
                   {questions.map((q) => {
                     const ans = customAnswers[q.id] ?? "";
@@ -706,6 +663,11 @@ export default function FeedbackPage() {
                       </div>
                     );
                   })}
+                </div>
+              ) : (
+                <div className="rounded border border-ww-gold-border/25 bg-ww-void/50 px-4 py-3 text-xs text-slate-300">
+                  Your details are verified. Click below to submit and receive
+                  your official E-Certificate.
                 </div>
               )}
             </div>
