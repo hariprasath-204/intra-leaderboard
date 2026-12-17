@@ -2,45 +2,71 @@
 
 import React, { useMemo, useState } from "react";
 import { Award, Download, Search, Trophy } from "lucide-react";
-import type { EventKey, EventUploadData, LeaderboardEntry } from "@/lib/types";
+import {
+  buildTeamCategoryMap,
+  filterLeaderboardByCategory,
+} from "@/lib/participants-csv";
+import type {
+  EventKey,
+  EventUploadData,
+  LeaderboardEntry,
+  ParticipantRecord,
+} from "@/lib/types";
 
 interface AdminLeaderboardProps {
   leaderboard: LeaderboardEntry[];
   events: Partial<Record<EventKey, EventUploadData>>;
+  participants: ParticipantRecord[];
   onGoToLaunch: () => void;
 }
 
 export function AdminLeaderboard({
   leaderboard,
   events,
+  participants,
   onGoToLaunch,
 }: AdminLeaderboardProps) {
   const [query, setQuery] = useState("");
+  const [categoryTab, setCategoryTab] = useState<"all" | "ug" | "pg">("all");
 
   const uploadedCount = (["quiz", "coding", "debugging"] as EventKey[]).filter(
     (k) => Boolean(events[k])
   ).length;
 
+  const teamCatMap = useMemo(
+    () => buildTeamCategoryMap(participants),
+    [participants]
+  );
+
+  const activeLeaderboard = useMemo(() => {
+    if (categoryTab === "all") return leaderboard;
+    return filterLeaderboardByCategory(leaderboard, participants, categoryTab);
+  }, [leaderboard, participants, categoryTab]);
+
   const filtered = useMemo(() => {
     const q = query.trim().toLowerCase();
-    if (!q) return leaderboard;
-    return leaderboard.filter((row) => row.teamId.toLowerCase().includes(q));
-  }, [leaderboard, query]);
+    if (!q) return activeLeaderboard;
+    return activeLeaderboard.filter((row) =>
+      row.teamId.toLowerCase().includes(q)
+    );
+  }, [activeLeaderboard, query]);
 
   function exportCsv() {
-    if (leaderboard.length === 0) return;
+    if (activeLeaderboard.length === 0) return;
     const headers = [
       "Rank",
       "Team ID",
+      "Category",
       "Quiz (/10)",
       "Coding (/10)",
       "Debugging (/10)",
       "Total (/30)",
       "Final Score (/10)",
     ];
-    const rows = leaderboard.map((r) => [
+    const rows = activeLeaderboard.map((r) => [
       r.rank,
       r.teamId,
+      (teamCatMap.get(r.teamId.toUpperCase()) ?? "ug").toUpperCase(),
       r.quiz.toFixed(2),
       r.coding.toFixed(2),
       r.debugging.toFixed(2),
@@ -175,9 +201,27 @@ export function AdminLeaderboard({
       ) : (
         <div className="ww-card-static overflow-hidden">
           <div className="flex flex-wrap items-center justify-between gap-3 border-b border-ww-gold-border/50 bg-ww-surface/80 px-5 py-3.5">
-            <span className="font-cinzel text-xs font-bold uppercase tracking-wider text-ww-gold-light">
-              Showing {filtered.length} of {leaderboard.length} Teams
-            </span>
+            <div className="flex flex-wrap items-center gap-2">
+              <span className="font-cinzel text-xs font-bold uppercase tracking-wider text-ww-gold-light">
+                Showing {filtered.length} of {activeLeaderboard.length} Teams
+              </span>
+              <div className="ml-2 flex gap-1 rounded border border-ww-gold-border/30 bg-ww-void/70 p-0.5">
+                {(["all", "ug", "pg"] as const).map((tab) => (
+                  <button
+                    key={tab}
+                    type="button"
+                    onClick={() => setCategoryTab(tab)}
+                    className={`rounded px-2.5 py-1 font-cinzel text-[10px] font-bold uppercase tracking-wider transition ${
+                      categoryTab === tab
+                        ? "bg-ww-gold/25 text-[#ffd700]"
+                        : "text-slate-400 hover:text-white"
+                    }`}
+                  >
+                    {tab === "all" ? "All" : tab.toUpperCase()}
+                  </button>
+                ))}
+              </div>
+            </div>
             <div className="relative">
               <Search className="pointer-events-none absolute left-3 top-1/2 h-3.5 w-3.5 -translate-y-1/2 text-slate-400" />
               <input
@@ -231,7 +275,17 @@ export function AdminLeaderboard({
                         </span>
                       </td>
                       <td className="px-4 py-3.5 font-mono font-semibold text-ww-gold-bright">
-                        {row.teamId}
+                        <span>{row.teamId}</span>
+                        <span
+                          className={`ml-2 rounded px-1.5 py-0.5 font-mono text-[10px] font-bold uppercase ${
+                            (teamCatMap.get(row.teamId.toUpperCase()) ?? "ug") ===
+                            "pg"
+                              ? "bg-purple-950/60 text-purple-300"
+                              : "bg-sky-950/60 text-sky-300"
+                          }`}
+                        >
+                          {teamCatMap.get(row.teamId.toUpperCase()) ?? "ug"}
+                        </span>
                       </td>
                       <td className="px-4 py-3.5 text-right font-mono text-slate-300">
                         {row.quiz.toFixed(2)}

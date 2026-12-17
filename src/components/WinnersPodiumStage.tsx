@@ -8,6 +8,7 @@ import { MagicalBackdrop } from "./MagicalBackdrop";
 import { NeonOrbit } from "./NeonOrbit";
 import { loadParticipants } from "@/lib/feedback-store";
 import type {
+  CategoryKey,
   CodathonState,
   LeaderboardEntry,
   ParticipantRecord,
@@ -16,6 +17,7 @@ import type {
 interface WinnersPodiumStageProps {
   state: CodathonState;
   isLoading: boolean;
+  category?: CategoryKey;
 }
 
 function getRankConfig(rank: number) {
@@ -163,10 +165,17 @@ function PodiumSlot({
 export function WinnersPodiumStage({
   state,
   isLoading,
+  category,
 }: WinnersPodiumStageProps) {
   const [burstKey, setBurstKey] = useState(0);
   const [participants, setParticipants] = useState<ParticipantRecord[]>([]);
-  const prevRevealedRef = useRef<number>(state.revealedCount ?? 0);
+  const rawRevealed =
+    category === "ug"
+      ? state.ugRevealedCount ?? 0
+      : category === "pg"
+      ? state.pgRevealedCount ?? 0
+      : state.revealedCount ?? 0;
+  const prevRevealedRef = useRef<number>(rawRevealed);
 
   useEffect(() => {
     let mounted = true;
@@ -195,10 +204,22 @@ export function WinnersPodiumStage({
     return map;
   }, [participants]);
 
-  const top3 = state.top3.slice(0, 3);
-  const isReady = state.isLaunched && top3.length > 0;
+  const top3 = (
+    category === "ug"
+      ? state.ugTop3 ?? []
+      : category === "pg"
+      ? state.pgTop3 ?? []
+      : state.top3
+  ).slice(0, 3);
+  const isLaunched =
+    category === "ug"
+      ? Boolean(state.ugLaunched)
+      : category === "pg"
+      ? Boolean(state.pgLaunched)
+      : state.isLaunched;
+  const isReady = isLaunched && top3.length > 0;
   const revealedCount = isReady
-    ? Math.min(top3.length, Math.max(0, state.revealedCount ?? 0))
+    ? Math.min(top3.length, Math.max(0, rawRevealed))
     : 0;
 
   useEffect(() => {
@@ -221,7 +242,9 @@ export function WinnersPodiumStage({
 
       <header className="relative z-20 mx-auto w-full max-w-6xl px-4 pt-6 text-center sm:pt-8">
         <h1 className="font-orbitron text-xl font-black uppercase tracking-[0.14em] text-[#ffd700] drop-shadow-[0_0_22px_rgba(255,215,0,0.48)] sm:text-4xl sm:tracking-[0.22em] md:text-5xl">
-          CODATHON 2K26 WINNER
+          {category
+            ? `CODATHON 2K26 ${category.toUpperCase()} WINNER`
+            : "CODATHON 2K26 WINNER"}
         </h1>
       </header>
 
@@ -234,7 +257,9 @@ export function WinnersPodiumStage({
         ) : revealedCount === 0 ? (
           <div className="ww-card-static px-6 py-5 text-center sm:px-8 sm:py-6">
             <p className="font-cinzel text-xs font-bold uppercase tracking-[0.16em] text-[#ffd700] sm:text-sm sm:tracking-[0.2em]">
-              Stage Ready — Tap Reveal on /button
+              {category
+                ? `Stage Ready — Tap Reveal on /${category}/button`
+                : "Stage Ready — Tap Reveal on /button"}
             </p>
           </div>
         ) : (

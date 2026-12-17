@@ -1,7 +1,13 @@
 import { doc, getDoc, onSnapshot, setDoc } from "firebase/firestore";
 import { getFirebaseDb, isFirebaseConfigured } from "./firebase";
 import { buildLeaderboard } from "./pdf-parser";
-import type { CodathonState, EventKey, EventUploadData } from "./types";
+import type {
+  CategoryKey,
+  CodathonState,
+  EventKey,
+  EventUploadData,
+  LeaderboardEntry,
+} from "./types";
 
 const STORAGE_KEY = "codathon2k26_state_v1";
 const CHANNEL_NAME = "codathon2k26_sync";
@@ -229,6 +235,80 @@ export async function resetRevealState(
   const nextState: CodathonState = {
     ...current,
     revealedCount: 0,
+    updatedAt: new Date().toISOString(),
+  };
+  await saveCodathonState(nextState);
+  return nextState;
+}
+
+export async function launchCategoryWinnersState(
+  current: CodathonState,
+  category: CategoryKey,
+  categoryLeaderboard: LeaderboardEntry[]
+): Promise<CodathonState> {
+  const catTop3 = categoryLeaderboard.slice(0, 3);
+  const nextState: CodathonState = {
+    ...current,
+    ...(category === "ug"
+      ? { ugLaunched: true, ugRevealedCount: 0, ugTop3: catTop3 }
+      : { pgLaunched: true, pgRevealedCount: 0, pgTop3: catTop3 }),
+    updatedAt: new Date().toISOString(),
+  };
+  await saveCodathonState(nextState);
+  return nextState;
+}
+
+export async function unlaunchCategoryWinnersState(
+  current: CodathonState,
+  category: CategoryKey
+): Promise<CodathonState> {
+  const nextState: CodathonState = {
+    ...current,
+    ...(category === "ug"
+      ? { ugLaunched: false, ugRevealedCount: 0 }
+      : { pgLaunched: false, pgRevealedCount: 0 }),
+    updatedAt: new Date().toISOString(),
+  };
+  await saveCodathonState(nextState);
+  return nextState;
+}
+
+export async function revealNextCategoryWinnerState(
+  current: CodathonState,
+  category: CategoryKey
+): Promise<CodathonState> {
+  const top3 =
+    category === "ug"
+      ? (current.ugTop3 ?? []).slice(0, 3)
+      : (current.pgTop3 ?? []).slice(0, 3);
+  if (top3.length === 0) return current;
+
+  const currentCount =
+    category === "ug"
+      ? current.ugRevealedCount ?? 0
+      : current.pgRevealedCount ?? 0;
+  const nextCount = Math.min(top3.length, currentCount + 1);
+
+  const nextState: CodathonState = {
+    ...current,
+    ...(category === "ug"
+      ? { ugLaunched: true, ugRevealedCount: nextCount }
+      : { pgLaunched: true, pgRevealedCount: nextCount }),
+    updatedAt: new Date().toISOString(),
+  };
+  await saveCodathonState(nextState);
+  return nextState;
+}
+
+export async function resetCategoryRevealState(
+  current: CodathonState,
+  category: CategoryKey
+): Promise<CodathonState> {
+  const nextState: CodathonState = {
+    ...current,
+    ...(category === "ug"
+      ? { ugRevealedCount: 0 }
+      : { pgRevealedCount: 0 }),
     updatedAt: new Date().toISOString(),
   };
   await saveCodathonState(nextState);

@@ -1,6 +1,6 @@
 "use client";
 
-import React, { useState } from "react";
+import React, { useMemo, useState } from "react";
 import Link from "next/link";
 import {
   CheckCircle2,
@@ -12,20 +12,45 @@ import {
   Sparkles,
   Trophy,
 } from "lucide-react";
-import type { CodathonState, EventKey } from "@/lib/types";
+import { filterLeaderboardByCategory } from "@/lib/participants-csv";
+import type {
+  CategoryKey,
+  CodathonState,
+  EventKey,
+  LeaderboardEntry,
+  ParticipantRecord,
+} from "@/lib/types";
 
 interface AdminLaunchPanelProps {
   state: CodathonState;
+  participants: ParticipantRecord[];
   onLaunch: () => Promise<void>;
   onUnlaunch: () => Promise<void>;
+  onLaunchCategory: (
+    category: CategoryKey,
+    categoryLeaderboard: LeaderboardEntry[]
+  ) => Promise<void>;
+  onUnlaunchCategory: (category: CategoryKey) => Promise<void>;
 }
 
 export function AdminLaunchPanel({
   state,
+  participants,
   onLaunch,
   onUnlaunch,
+  onLaunchCategory,
+  onUnlaunchCategory,
 }: AdminLaunchPanelProps) {
   const [isWorking, setIsWorking] = useState(false);
+
+  const ugLeaderboard = useMemo(
+    () => filterLeaderboardByCategory(state.leaderboard, participants, "ug"),
+    [state.leaderboard, participants]
+  );
+  const pgLeaderboard = useMemo(
+    () => filterLeaderboardByCategory(state.leaderboard, participants, "pg"),
+    [state.leaderboard, participants]
+  );
 
   const top3 = state.leaderboard.slice(0, 3);
   const allThreeUploaded = (["quiz", "coding", "debugging"] as EventKey[]).every(
@@ -233,6 +258,122 @@ export function AdminLaunchPanel({
             {state.isLaunched ? "Re-Launch Winner" : "Launch Winner"}
           </button>
         </div>
+      </div>
+
+      {/* Split UG & PG Launch Controls */}
+      <div className="grid grid-cols-1 gap-5 lg:grid-cols-2">
+        {(
+          [
+            {
+              cat: "ug" as CategoryKey,
+              title: "UG Launch (24U / 25U)",
+              list: ugLeaderboard,
+              launched: Boolean(state.ugLaunched),
+              revealed: state.ugRevealedCount ?? 0,
+            },
+            {
+              cat: "pg" as CategoryKey,
+              title: "PG Launch (26P)",
+              list: pgLeaderboard,
+              launched: Boolean(state.pgLaunched),
+              revealed: state.pgRevealedCount ?? 0,
+            },
+          ] as const
+        ).map((item) => {
+          const catTop3 = item.list.slice(0, 3);
+          return (
+            <div key={item.cat} className="ww-card-static space-y-4 p-5">
+              <div className="flex flex-wrap items-center justify-between gap-2 border-b border-ww-gold-border/25 pb-3">
+                <div>
+                  <span className="ww-category-badge">
+                    {item.cat.toUpperCase()} Category
+                  </span>
+                  <h3 className="mt-1.5 font-cinzel text-base font-bold text-[#ffd700]">
+                    {item.title}
+                  </h3>
+                </div>
+                <div className="flex gap-2">
+                  <Link
+                    href={`/${item.cat}/button`}
+                    target="_blank"
+                    className="inline-flex items-center gap-1 rounded border border-ww-gold-border/40 bg-ww-gold/10 px-2.5 py-1 font-cinzel text-[10px] font-bold uppercase tracking-wider text-[#ffd700] hover:bg-ww-gold/20"
+                  >
+                    /{item.cat}/button
+                    <ExternalLink className="h-3 w-3" />
+                  </Link>
+                  <Link
+                    href={`/${item.cat}/winners`}
+                    target="_blank"
+                    className="inline-flex items-center gap-1 rounded border border-white/15 bg-white/[0.03] px-2.5 py-1 font-cinzel text-[10px] font-bold uppercase tracking-wider text-slate-200 hover:border-ww-gold-border/50"
+                  >
+                    /{item.cat}/winners
+                    <ExternalLink className="h-3 w-3" />
+                  </Link>
+                </div>
+              </div>
+
+              {catTop3.length === 0 ? (
+                <p className="text-xs text-slate-400">
+                  No {item.cat.toUpperCase()} teams matched yet. Upload
+                  Participants CSV and event PDFs.
+                </p>
+              ) : (
+                <div className="grid grid-cols-3 gap-2">
+                  {catTop3.map((t) => (
+                    <div
+                      key={t.teamId}
+                      className="rounded border border-ww-gold-border/25 bg-ww-void/70 p-2.5 text-center"
+                    >
+                      <p className="font-cinzel text-[10px] font-bold uppercase text-slate-400">
+                        #{t.rank}
+                      </p>
+                      <p className="mt-0.5 font-mono text-xs font-bold text-white">
+                        {t.teamId}
+                      </p>
+                      <p className="mt-0.5 font-mono text-[11px] font-bold text-[#ffd700]">
+                        {t.finalScoreOutOf10.toFixed(2)}
+                      </p>
+                    </div>
+                  ))}
+                </div>
+              )}
+
+              <div className="flex flex-wrap items-center justify-between gap-2 pt-1">
+                <span className="font-mono text-[11px] text-slate-400">
+                  {item.launched
+                    ? `Live • Revealed ${item.revealed}/3`
+                    : "Standby"}
+                </span>
+                <div className="flex gap-2">
+                  {item.launched && (
+                    <button
+                      type="button"
+                      disabled={isWorking}
+                      onClick={() => void onUnlaunchCategory(item.cat)}
+                      className="btn-ww-secondary !px-3 !py-2 !text-[11px]"
+                    >
+                      <RotateCcw className="h-3.5 w-3.5" />
+                      Reset
+                    </button>
+                  )}
+                  <button
+                    type="button"
+                    disabled={catTop3.length === 0 || isWorking}
+                    onClick={() =>
+                      void onLaunchCategory(item.cat, item.list)
+                    }
+                    className="btn-ww-primary !px-4 !py-2 !text-xs disabled:opacity-40"
+                  >
+                    <Rocket className="h-3.5 w-3.5" />
+                    {item.launched
+                      ? `Re-Launch ${item.cat.toUpperCase()}`
+                      : `Launch ${item.cat.toUpperCase()}`}
+                  </button>
+                </div>
+              </div>
+            </div>
+          );
+        })}
       </div>
     </div>
   );

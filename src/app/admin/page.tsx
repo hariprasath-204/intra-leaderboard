@@ -39,14 +39,17 @@ import { buildLeaderboard } from "@/lib/pdf-parser";
 import {
   createEmptyState,
   isFirebaseConfigured,
+  launchCategoryWinnersState,
   launchWinnersState,
   loadCodathonState,
   saveCodathonState,
   subscribeCodathonState,
+  unlaunchCategoryWinnersState,
   unlaunchWinnersState,
   upsertEventUpload,
 } from "@/lib/store";
 import type {
+  CategoryKey,
   CertificateTemplateConfig,
   CodathonState,
   EventKey,
@@ -54,6 +57,7 @@ import type {
   FeedbackQuestion,
   FeedbackSubmission,
   IndividualCertificate,
+  LeaderboardEntry,
   ParticipantRecord,
 } from "@/lib/types";
 
@@ -151,6 +155,23 @@ export default function AdminPage() {
 
   async function handleUnlaunch() {
     const next = await unlaunchWinnersState(state);
+    setState(next);
+  }
+
+  async function handleLaunchCategory(
+    category: CategoryKey,
+    categoryLeaderboard: LeaderboardEntry[]
+  ) {
+    const next = await launchCategoryWinnersState(
+      state,
+      category,
+      categoryLeaderboard
+    );
+    setState(next);
+  }
+
+  async function handleUnlaunchCategory(category: CategoryKey) {
+    const next = await unlaunchCategoryWinnersState(state, category);
     setState(next);
   }
 
@@ -616,6 +637,7 @@ export default function AdminPage() {
                 <AdminLeaderboard
                   leaderboard={state.leaderboard}
                   events={state.events}
+                  participants={participants}
                   onGoToLaunch={() => setActiveMenu("launch")}
                 />
               )}
@@ -623,8 +645,11 @@ export default function AdminPage() {
               {activeMenu === "launch" && (
                 <AdminLaunchPanel
                   state={state}
+                  participants={participants}
                   onLaunch={handleLaunch}
                   onUnlaunch={handleUnlaunch}
+                  onLaunchCategory={handleLaunchCategory}
+                  onUnlaunchCategory={handleUnlaunchCategory}
                 />
               )}
 

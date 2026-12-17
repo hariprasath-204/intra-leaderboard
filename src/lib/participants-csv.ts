@@ -1,4 +1,4 @@
-import type { ParticipantRecord } from "./types";
+import type { CategoryKey, LeaderboardEntry, ParticipantRecord } from "./types";
 
 /** Parses a single CSV line respecting quoted values and escaped quotes. */
 function parseCsvLine(line: string): string[] {
@@ -28,6 +28,56 @@ function parseCsvLine(line: string): string[] {
 
 export function normalizeRollNo(raw: string): string {
   return raw.trim().toUpperCase();
+}
+
+/**
+ * Classifies a participant as "ug" or "pg" from Roll No (e.g. 24U/25U -> ug, 26P -> pg),
+ * falling back to department text if needed.
+ */
+export function detectCategoryFromRollNo(
+  rollNo: string,
+  department?: string
+): CategoryKey {
+  const clean = normalizeRollNo(rollNo);
+  if (/^\d{2}P/i.test(clean)) return "pg";
+  if (/^\d{2}U/i.test(clean)) return "ug";
+  if (department && /\b(pg|mca|m\.?\s*sc)\b/i.test(department)) return "pg";
+  return "ug";
+}
+
+/** Builds a Team ID -> "ug" | "pg" lookup map from uploaded CSV participants. */
+export function buildTeamCategoryMap(
+  participants: ParticipantRecord[]
+): Map<string, CategoryKey> {
+  const map = new Map<string, CategoryKey>();
+  for (const p of participants) {
+    const teamKey = p.teamId.trim().toUpperCase();
+    if (!teamKey) continue;
+    const cat = detectCategoryFromRollNo(p.rollNo, p.department);
+    if (cat === "pg") {
+      map.set(teamKey, "pg");
+    } else if (!map.has(teamKey)) {
+      map.set(teamKey, "ug");
+    }
+  }
+  return map;
+}
+
+/** Filters and re-ranks leaderboard entries for a specific category ("ug" or "pg"). */
+export function filterLeaderboardByCategory(
+  leaderboard: LeaderboardEntry[],
+  participants: ParticipantRecord[],
+  category: CategoryKey
+): LeaderboardEntry[] {
+  const teamMap = buildTeamCategoryMap(participants);
+  const filtered = leaderboard.filter((row) => {
+    const cat = teamMap.get(row.teamId.trim().toUpperCase()) ?? "ug";
+    return cat === category;
+  });
+  return filtered.map((row, idx) => ({
+    ...row,
+    rank: idx + 1,
+  }));
 }
 
 const DOMAIN_TYPO_MAP: Record<string, string> = {

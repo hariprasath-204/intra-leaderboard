@@ -1,5 +1,7 @@
 export type EventKey = "quiz" | "coding" | "debugging";
 
+export type CategoryKey = "ug" | "pg";
+
 export type HogwartsHouse =
   | "gryffindor"
   | "slytherin"
@@ -41,6 +43,12 @@ export interface CodathonState {
   launchedAt?: string;
   revealedCount?: number;
   top3: LeaderboardEntry[];
+  ugLaunched?: boolean;
+  ugRevealedCount?: number;
+  ugTop3?: LeaderboardEntry[];
+  pgLaunched?: boolean;
+  pgRevealedCount?: number;
+  pgTop3?: LeaderboardEntry[];
   updatedAt: string;
 }
 
